@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Keep the shared atmosphere in the root layout: stationary CSS box-shadow fields and steady stellar points supply night depth, while a canvas handles meteors and restrained pointer-driven parallax; this preserves continuity without a photograph, scrolling particle field, or 3D runtime.
+- Keep the shared atmosphere in the root layout: stationary CSS box-shadow fields and a CSS-gradient nebula (turbulence-masked) supply night depth, while a canvas draws independently twinkling stars, meteors and restrained pointer-driven parallax; this preserves continuity without a photograph, scrolling particle field, or 3D runtime.
 - Keep meteor direction logic in a browser-safe helper with concrete tests so both sides remain supported.
 
 - Vary fixed-star magnitude, subpixel spread, and stellar temperature in deterministic CSS shadow fields; only faint split groups shimmer slowly, while bright anchors stay steady and mobile uses fewer points to preserve legibility.

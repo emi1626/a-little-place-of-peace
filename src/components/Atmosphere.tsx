@@ -35,6 +35,26 @@ export function Atmosphere() {
       let fromLeft = Math.random() < 0.5;
       let previous = performance.now();
       let offsetX = 0, offsetY = 0;
+      const ice = palette.getPropertyValue("--star-ice").trim() || starColor;
+      const warm = palette.getPropertyValue("--star-warm").trim() || starColor;
+      const sprite = (color: string) => {
+        const s = document.createElement("canvas"); s.width = s.height = 64;
+        const sc = s.getContext("2d");
+        if (sc) { const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, color); g.addColorStop(0.18, color); g.addColorStop(1, "transparent"); sc.globalAlpha = 0.5; sc.fillStyle = g; sc.fillRect(0, 0, 64, 64); }
+        return s;
+      };
+      const halos = { ice: sprite(ice), warm: sprite(warm) };
+      // Independently scintillating stars: most are faint, a few are bright with a soft halo.
+      const twinklers = Array.from({ length: small ? 55 : 110 }, (_, i) => {
+        const nearNebula = i % 5 === 0;
+        const mag = Math.random() ** 2.6;
+        return {
+          x: nearNebula ? rnd(0.3, 0.7) : Math.random(), y: nearNebula ? rnd(0.02, 0.32) : Math.random(),
+          r: 0.5 + mag * 1.2, a: 0.4 + mag * 0.6, depth: rnd(0.35, 1),
+          f1: rnd(0.5, 1.4), f2: rnd(1.6, 3), p1: rnd(0, 6.3), p2: rnd(0, 6.3),
+          warm: Math.random() < 0.22, halo: mag > 0.45,
+        };
+      });
       const draw = (now = performance.now()) => {
         const delta = Math.min((now - previous) / 16.667, 2);
         previous = now;
@@ -45,6 +65,20 @@ export function Atmosphere() {
         if (sky && !reducedMotion) {
           sky.style.setProperty("--sky-x", `${-offsetX}px`);
           sky.style.setProperty("--sky-y", `${-offsetY}px`);
+        }
+        const secs = now / 1000;
+        for (const st of twinklers) {
+          const wave = 0.55 * Math.sin(secs * st.f1 + st.p1) + 0.45 * Math.sin(secs * st.f2 + st.p2);
+          const alpha = st.a * (0.6 + 0.4 * wave);
+          const px = st.x * w - offsetX * st.depth, py = st.y * h - offsetY * st.depth;
+          if (st.halo) {
+            const R = st.r * (9 + 2 * wave);
+            ctx.globalAlpha = Math.max(0, alpha * 0.9);
+            ctx.drawImage(st.warm ? halos.warm : halos.ice, px - R, py - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = Math.max(0.05, alpha);
+          ctx.fillStyle = st.warm ? warm : ice;
+          ctx.beginPath(); ctx.arc(px, py, st.r, 0, 7); ctx.fill();
         }
         ctx.globalAlpha = 1;
         if (!reducedMotion && !shooting && now >= nextMeteor) {
@@ -142,15 +176,10 @@ export function Atmosphere() {
 
   return <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
     {theme === "dark" && <div className="celestial-space absolute inset-0">
+      <div className="sky-nebula"><span className="nebula-veil" /><span className="nebula-oxygen" /><span className="nebula-dust" /><span className="nebula-core" /></div>
       <div className="star-depth star-depth-far"><i /></div>
       <div className="star-depth star-depth-middle"><i /><em /></div>
-      <div className="star-depth star-depth-near"><i />
-        {Array.from({ length: 12 }, (_, index) => <b key={index} className="stellar-beacon" />)}
-      </div>
-      <svg className="sky-constellation" viewBox="0 0 130 100">
-        <path d="M8 70 L30 52 L52 60 L74 34 L98 28 L120 10 M74 34 L82 66 L108 78" />
-        {[[8,70],[30,52],[52,60],[74,34],[98,28],[120,10],[82,66],[108,78]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.5:1.1} />)}
-      </svg>
+      <div className="star-depth star-depth-near"><i /></div>
       <div className="sky-airglow" />
     </div>}
     <canvas ref={ref} className="absolute inset-0" />

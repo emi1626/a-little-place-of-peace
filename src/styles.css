@@ -49,6 +49,14 @@
   --star-ice: oklch(0.94 0.018 235);
   --star-warm: oklch(0.94 0.025 85);
   --stellar-glow: 0 0 2px var(--star-near), 0 0 7px var(--star-halo);
+  --nebula-rose: oklch(0.52 0.15 355 / 0.55);
+  --nebula-violet: oklch(0.42 0.14 300 / 0.5);
+  --nebula-teal: oklch(0.6 0.1 200 / 0.5);
+  --nebula-core: oklch(0.9 0.07 70 / 0.5);
+  --nebula-dust: oklch(0.02 0 0 / 0.75);
+  --airglow-cool: oklch(0.55 0.07 240 / 0.26);
+  --airglow-green: oklch(0.6 0.08 165 / 0.1);
+  --nebula-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='390'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .013' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --glass-shadow: 0 10px 40px -12px oklch(0 0 0 / 0.25), inset 0 1px 0 oklch(1 0 0 / 0.15);
   --background: oklch(0.95 0.035 75);
   --foreground: oklch(0.3 0.04 40);
@@ -133,48 +141,42 @@
 .star-depth-middle i, .star-depth-middle em { width: 1.3px; height: 1.3px; animation: stellar-shimmer 19s ease-in-out -7s infinite; }
 .star-depth-middle em { animation-duration: 27s; animation-delay: -19s; animation-direction: reverse; }
 .star-depth-near i { width: 1.8px; height: 1.8px; }
-.stellar-beacon {
-  position: absolute; width: 2px; height: 2px; border-radius: 50%;
-  background: currentColor; color: var(--star-ice); box-shadow: var(--stellar-glow); opacity: .85;
+/* Realistic emission nebula at the top center: H-alpha rose, OIII teal, a warm core and a dark dust lane,
+   given wispy structure by a turbulence mask. It breathes very slowly; it never scrolls. */
+.sky-nebula {
+  position: absolute; left: 50%; top: -14vh; width: min(92vw, 1180px); aspect-ratio: 1.55; pointer-events: none;
+  transform: translate(calc(-50% + var(--sky-x, 0px) * .12), calc(var(--sky-y, 0px) * .12));
+  mask-image: var(--nebula-texture), radial-gradient(closest-side, #000 35%, transparent 100%);
+  mask-composite: intersect; mask-size: 100% 100%;
+  opacity: 0; animation: nebula-reveal 4.5s ease-out .4s forwards;
 }
-.stellar-beacon:nth-of-type(3n + 1) { width: 1.7px; height: 1.7px; opacity: .8; }
-.stellar-beacon:nth-of-type(4n) { width: 2.4px; height: 2.4px; opacity: .95; }
-.stellar-beacon:nth-of-type(1) { left: 14%; top: 18%; }
-.stellar-beacon:nth-of-type(2) { left: 79%; top: 12%; }
-.stellar-beacon:nth-of-type(3) { left: 88%; top: 44%; color: var(--star-warm); }
-.stellar-beacon:nth-of-type(4) { left: 24%; top: 68%; }
-.stellar-beacon:nth-of-type(5) { left: 64%; top: 79%; }
-.stellar-beacon:nth-of-type(6) { left: 7%; top: 46%; color: var(--star-warm); }
-.stellar-beacon:nth-of-type(7) { left: 53%; top: 9%; }
-.stellar-beacon:nth-of-type(8) { left: 93%; top: 83%; }
-.stellar-beacon:nth-of-type(9) { left: 38%; top: 91%; color: var(--star-warm); }
-.stellar-beacon:nth-of-type(10) { left: 72%; top: 35%; }
-.stellar-beacon:nth-of-type(11) { left: 35%; top: 29%; }
-.stellar-beacon:nth-of-type(12) { left: 17%; top: 88%; }
+.sky-nebula span { position: absolute; border-radius: 50%; filter: blur(22px) saturate(1.25); }
+.nebula-veil { inset: 12% 6% 18% 8%; background:
+  radial-gradient(48% 42% at 40% 50%, var(--nebula-rose), transparent 72%),
+  radial-gradient(42% 46% at 64% 46%, var(--nebula-violet), transparent 74%);
+  animation: nebula-drift-a 46s ease-in-out infinite alternate; }
+.nebula-oxygen { inset: 24% 26% 26% 30%; background: radial-gradient(50% 50% at 52% 50%, var(--nebula-teal), transparent 72%);
+  animation: nebula-drift-b 38s ease-in-out infinite alternate; }
+.nebula-core { inset: 38% 40% 36% 42%; filter: blur(22px) !important; background: radial-gradient(closest-side, var(--nebula-core), transparent);
+  animation: nebula-glow 14s ease-in-out infinite; }
+.nebula-dust { inset: 40% 14% 42% 20%; filter: blur(18px) !important; background: radial-gradient(closest-side, var(--nebula-dust), transparent);
+  transform: rotate(-9deg); }
+@keyframes nebula-reveal { to { opacity: 1; } }
+@keyframes nebula-drift-a { from { transform: rotate(-2deg) scale(1); } to { transform: rotate(3deg) scale(1.06) translateX(1.5%); } }
+@keyframes nebula-drift-b { from { transform: scale(.96) translateY(2%); } to { transform: scale(1.08) translate(-2%, -1%); } }
+@keyframes nebula-glow { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
+@media (max-width: 700px) { .sky-nebula { width: 150vw; top: -6vh; } }
+@media (prefers-reduced-motion: reduce) { .sky-nebula { opacity: 1; } }
 
-/* Scintillation: slow, staggered, low-amplitude — air turbulence, never a flash. */
-.stellar-beacon { animation: stellar-scintillate 7s ease-in-out infinite; }
-.stellar-beacon:nth-of-type(2n) { animation-duration: 11s; animation-delay: -4s; }
-.stellar-beacon:nth-of-type(3n) { animation-duration: 9s; animation-delay: -7s; }
-@keyframes stellar-scintillate {
-  0%, 100% { opacity: .78; transform: scale(1); }
-  40% { opacity: 1; transform: scale(1.18); }
-  60% { opacity: .88; transform: scale(.96); }
-}
-/* Atmospheric depth: dark zenith, faint cool airglow near the horizon, soft vignette. */
+/* Atmospheric depth: dark zenith, a visible cool airglow rising from the horizon, soft vignette. */
 .sky-airglow { position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(120% 55% at 50% 115%, color-mix(in oklab, var(--star-ice) 9%, transparent), transparent 70%),
-    radial-gradient(140% 100% at 50% 40%, transparent 55%, color-mix(in oklab, var(--background) 85%, transparent) 100%);
+    radial-gradient(90% 38% at 50% 108%, var(--airglow-cool), transparent 72%),
+    radial-gradient(60% 22% at 30% 104%, var(--airglow-green), transparent 70%),
+    radial-gradient(150% 105% at 50% 35%, transparent 58%, color-mix(in oklab, var(--space-background) 92%, transparent) 100%);
+  animation: airglow-breathe 18s ease-in-out infinite;
 }
-/* A constellation that draws itself slowly, then rests faintly. */
-.sky-constellation { position: absolute; right: 6%; top: 14%; width: min(34vw, 360px); aspect-ratio: 1.3; color: var(--star-ice); opacity: .55; }
-.sky-constellation path { fill: none; stroke: currentColor; stroke-width: .6; stroke-opacity: .35; stroke-dasharray: 400; stroke-dashoffset: 400; animation: constellation-draw 9s cubic-bezier(.4,0,.2,1) 1.5s forwards; }
-.sky-constellation circle { fill: currentColor; filter: drop-shadow(0 0 3px currentColor); animation: stellar-scintillate 8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.sky-constellation circle:nth-of-type(2n) { animation-delay: -3s; }
-@keyframes constellation-draw { to { stroke-dashoffset: 0; } }
-@media (max-width: 700px) { .sky-constellation { width: 52vw; top: 10%; right: 2%; opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .sky-constellation path { stroke-dashoffset: 0; } }
+@keyframes airglow-breathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 
 .mobile-sky-header { background: var(--glass); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
 .intro-orbit { position: relative; width: 86px; height: 86px; border: 1px solid var(--border); border-radius: 50%; }
