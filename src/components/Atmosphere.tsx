@@ -147,6 +147,11 @@ export function Atmosphere() {
       <div className="star-depth star-depth-near"><i />
         {Array.from({ length: 12 }, (_, index) => <b key={index} className="stellar-beacon" />)}
       </div>
+      <svg className="sky-constellation" viewBox="0 0 130 100">
+        <path d="M8 70 L30 52 L52 60 L74 34 L98 28 L120 10 M74 34 L82 66 L108 78" />
+        {[[8,70],[30,52],[52,60],[74,34],[98,28],[120,10],[82,66],[108,78]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.5:1.1} />)}
+      </svg>
+      <div className="sky-airglow" />
     </div>}
     <canvas ref={ref} className="absolute inset-0" />
   </div>;

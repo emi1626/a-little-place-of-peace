@@ -152,6 +152,30 @@
 .stellar-beacon:nth-of-type(11) { left: 35%; top: 29%; }
 .stellar-beacon:nth-of-type(12) { left: 17%; top: 88%; }
 
+/* Scintillation: slow, staggered, low-amplitude — air turbulence, never a flash. */
+.stellar-beacon { animation: stellar-scintillate 7s ease-in-out infinite; }
+.stellar-beacon:nth-of-type(2n) { animation-duration: 11s; animation-delay: -4s; }
+.stellar-beacon:nth-of-type(3n) { animation-duration: 9s; animation-delay: -7s; }
+@keyframes stellar-scintillate {
+  0%, 100% { opacity: .78; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.18); }
+  60% { opacity: .88; transform: scale(.96); }
+}
+/* Atmospheric depth: dark zenith, faint cool airglow near the horizon, soft vignette. */
+.sky-airglow { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 55% at 50% 115%, color-mix(in oklab, var(--star-ice) 9%, transparent), transparent 70%),
+    radial-gradient(140% 100% at 50% 40%, transparent 55%, color-mix(in oklab, var(--background) 85%, transparent) 100%);
+}
+/* A constellation that draws itself slowly, then rests faintly. */
+.sky-constellation { position: absolute; right: 6%; top: 14%; width: min(34vw, 360px); aspect-ratio: 1.3; color: var(--star-ice); opacity: .55; }
+.sky-constellation path { fill: none; stroke: currentColor; stroke-width: .6; stroke-opacity: .35; stroke-dasharray: 400; stroke-dashoffset: 400; animation: constellation-draw 9s cubic-bezier(.4,0,.2,1) 1.5s forwards; }
+.sky-constellation circle { fill: currentColor; filter: drop-shadow(0 0 3px currentColor); animation: stellar-scintillate 8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sky-constellation circle:nth-of-type(2n) { animation-delay: -3s; }
+@keyframes constellation-draw { to { stroke-dashoffset: 0; } }
+@media (max-width: 700px) { .sky-constellation { width: 52vw; top: 10%; right: 2%; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .sky-constellation path { stroke-dashoffset: 0; } }
+
 .mobile-sky-header { background: var(--glass); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
 .intro-orbit { position: relative; width: 86px; height: 86px; border: 1px solid var(--border); border-radius: 50%; }
 .intro-orbit::before { content: ""; position: absolute; inset: 13px; border: 1px solid var(--border); border-radius: 50%; }
