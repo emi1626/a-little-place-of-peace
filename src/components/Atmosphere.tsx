@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "./theme";
 import { meteorDecay, meteorVelocity } from "@/lib/night-sky";
 
-/** Full-screen canvas: cosmos (dark) or golden meadow with butterflies, sun & drizzle (light). */
+/** Full-screen canvas: steady stars, satellites and meteors (dark) or golden meadow with butterflies, sun & drizzle (light). */
 export function Atmosphere() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { theme } = useTheme();
@@ -35,26 +35,37 @@ export function Atmosphere() {
       let fromLeft = Math.random() < 0.5;
       let previous = performance.now();
       let offsetX = 0, offsetY = 0;
-      const ice = palette.getPropertyValue("--star-ice").trim() || starColor;
-      const warm = palette.getPropertyValue("--star-warm").trim() || starColor;
-      const sprite = (color: string) => {
+      let satellite: { x: number; y: number; vx: number; vy: number; age: number; fadeAt: number } | null = null;
+      let nextSatellite = performance.now() + rnd(6000, 11000);
+      const tone = (name: string) => palette.getPropertyValue(name).trim() || starColor;
+      // Spectral classes weighted roughly like the visible sky: mostly white, a few blue giants and orange/red dwarfs.
+      const spectrum = [
+        { color: tone("--star-blue"), weight: 0.16 }, { color: tone("--star-white"), weight: 0.38 },
+        { color: tone("--star-yellow"), weight: 0.26 }, { color: tone("--star-orange"), weight: 0.14 },
+        { color: tone("--star-red"), weight: 0.06 },
+      ];
+      const pickTone = () => { let r = Math.random(); for (const s of spectrum) { if ((r -= s.weight) <= 0) return s.color; } return spectrum[1]?.color ?? starColor; };
+      const halos = new Map<string, HTMLCanvasElement>();
+      const halo = (color: string) => {
+        const cached = halos.get(color); if (cached) return cached;
         const s = document.createElement("canvas"); s.width = s.height = 64;
         const sc = s.getContext("2d");
-        if (sc) { const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, color); g.addColorStop(0.18, color); g.addColorStop(1, "transparent"); sc.globalAlpha = 0.5; sc.fillStyle = g; sc.fillRect(0, 0, 64, 64); }
-        return s;
+        if (sc) { const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, color); g.addColorStop(0.12, color); g.addColorStop(1, "transparent"); sc.globalAlpha = 0.55; sc.fillStyle = g; sc.fillRect(0, 0, 64, 64); }
+        halos.set(color, s); return s;
       };
-      const halos = { ice: sprite(ice), warm: sprite(warm) };
-      // Independently scintillating stars: most are faint, a few are bright with a soft halo.
-      const twinklers = Array.from({ length: small ? 55 : 110 }, (_, i) => {
-        const nearNebula = i % 5 === 0;
-        const mag = Math.random() ** 2.6;
-        return {
-          x: nearNebula ? rnd(0.3, 0.7) : Math.random(), y: nearNebula ? rnd(0.02, 0.32) : Math.random(),
-          r: 0.5 + mag * 1.2, a: 0.4 + mag * 0.6, depth: rnd(0.35, 1),
-          f1: rnd(0.5, 1.4), f2: rnd(1.6, 3), p1: rnd(0, 6.3), p2: rnd(0, 6.3),
-          warm: Math.random() < 0.22, halo: mag > 0.45,
-        };
+      type Star = { x: number; y: number; r: number; a: number; depth: number; color: string; glow: boolean };
+      // Steady stars: brightness is fixed per star (no blinking); depth comes from magnitude, colour and parallax.
+      const stars: Star[] = Array.from({ length: small ? 70 : 140 }, () => {
+        const mag = Math.random() ** 3.2;
+        return { x: Math.random(), y: Math.random(), r: 0.45 + mag * 1.35, a: 0.35 + mag * 0.65, depth: 0.35 + mag * 0.65, color: pickTone(), glow: mag > 0.42 };
       });
+      // A small open cluster (Pleiades-like) of young blue-white stars in the upper right.
+      const cx = small ? 0.8 : 0.79, cy = small ? 0.2 : 0.22, spread = small ? 0.05 : 0.035;
+      const blue = tone("--star-blue"), white = tone("--star-white");
+      for (let i = 0; i < (small ? 14 : 24); i++) {
+        const bright = i < 6, ang = rnd(0, Math.PI * 2), dist = Math.sqrt(Math.random()) * spread * (bright ? 0.8 : 1.3);
+        stars.push({ x: cx + Math.cos(ang) * dist, y: cy + Math.sin(ang) * dist * (w / Math.max(h, 1)), r: bright ? rnd(1.1, 1.6) : rnd(0.4, 0.8), a: bright ? rnd(0.85, 1) : rnd(0.35, 0.6), depth: 0.8, color: bright ? blue : white, glow: bright });
+      }
       const draw = (now = performance.now()) => {
         const delta = Math.min((now - previous) / 16.667, 2);
         previous = now;
@@ -66,19 +77,30 @@ export function Atmosphere() {
           sky.style.setProperty("--sky-x", `${-offsetX}px`);
           sky.style.setProperty("--sky-y", `${-offsetY}px`);
         }
-        const secs = now / 1000;
-        for (const st of twinklers) {
-          const wave = 0.55 * Math.sin(secs * st.f1 + st.p1) + 0.45 * Math.sin(secs * st.f2 + st.p2);
-          const alpha = st.a * (0.6 + 0.4 * wave);
+        for (const st of stars) {
           const px = st.x * w - offsetX * st.depth, py = st.y * h - offsetY * st.depth;
-          if (st.halo) {
-            const R = st.r * (9 + 2 * wave);
-            ctx.globalAlpha = Math.max(0, alpha * 0.9);
-            ctx.drawImage(st.warm ? halos.warm : halos.ice, px - R, py - R, R * 2, R * 2);
+          if (st.glow) {
+            const R = st.r * 10;
+            ctx.globalAlpha = st.a * 0.85;
+            ctx.drawImage(halo(st.color), px - R, py - R, R * 2, R * 2);
           }
-          ctx.globalAlpha = Math.max(0.05, alpha);
-          ctx.fillStyle = st.warm ? warm : ice;
+          ctx.globalAlpha = st.a;
+          ctx.fillStyle = st.color;
           ctx.beginPath(); ctx.arc(px, py, st.r, 0, 7); ctx.fill();
+        }
+        // An occasional satellite: a faint steady point gliding slowly across, sometimes vanishing into Earth's shadow.
+        if (!reducedMotion && !satellite && now >= nextSatellite) {
+          const ltr = Math.random() < 0.5, speed = rnd(0.45, 0.75), tilt = rnd(-0.35, 0.35);
+          satellite = { x: ltr ? -10 : w + 10, y: rnd(h * 0.08, h * 0.6), vx: (ltr ? 1 : -1) * speed, vy: speed * tilt, age: 0, fadeAt: Math.random() < 0.4 ? rnd(0.45, 0.8) : 2 };
+          nextSatellite = now + rnd(16000, 30000);
+        }
+        if (satellite) {
+          const s = satellite, progress = s.vx > 0 ? s.x / w : 1 - s.x / w;
+          const fade = progress > s.fadeAt ? Math.max(0, 1 - (progress - s.fadeAt) * 8) : 1;
+          ctx.globalAlpha = Math.min(1, s.age / 90) * fade * 0.7;
+          ctx.fillStyle = white; ctx.beginPath(); ctx.arc(s.x, s.y, 0.9, 0, 7); ctx.fill();
+          s.x += s.vx * delta; s.y += s.vy * delta; s.age += delta;
+          if (s.x < -20 || s.x > w + 20 || fade <= 0) satellite = null;
         }
         ctx.globalAlpha = 1;
         if (!reducedMotion && !shooting && now >= nextMeteor) {
@@ -176,7 +198,7 @@ export function Atmosphere() {
 
   return <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
     {theme === "dark" && <div className="celestial-space absolute inset-0">
-      <div className="sky-nebula"><span className="nebula-veil" /><span className="nebula-oxygen" /><span className="nebula-dust" /><span className="nebula-core" /></div>
+      <div className="sky-galaxies"><b /><b /><b /><b /></div>
       <div className="star-depth star-depth-far"><i /></div>
       <div className="star-depth star-depth-middle"><i /><em /></div>
       <div className="star-depth star-depth-near"><i /></div>

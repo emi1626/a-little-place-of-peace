@@ -1,4 +1,5 @@
 # Night universe
+- [x] Remove the nebula and blinking; steady spectral stars, an open cluster, faint galaxies and satellites; verify desktop/mobile.
 - [x] Remove the constellation; add a top-center nebula, a visible horizon glow and noticeable per-star twinkle; verify desktop/mobile.
 - [x] Rebuild a richer visible star field with split-group gentle shimmer, steady bright anchors, and mobile-specific density; verify the night experience and both themes.
 - [x] Remove the temporary nebula and refine fixed-star magnitudes, sizes, colors, and compact-screen density; verify both themes and navigation.
