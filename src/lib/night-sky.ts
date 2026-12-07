@@ -8,6 +8,18 @@ export function meteorDecay(side: "left" | "right", startX: number, width: numbe
   return speed / Math.max(distance, 1);
 }
 
+/** Number of dust grains emitted for a pointer segment; short, sparse trails stay out of the way of reading. */
+export function stardustEmission(distance: number, compact: boolean) {
+  if (!Number.isFinite(distance) || distance < 2) return 0;
+  return Math.min(compact ? 2 : 4, Math.max(1, Math.floor(distance / 9)));
+}
+
+/** A quick, quiet fade: never brighter than 32% opacity and fully gone at the end of life. */
+export function stardustOpacity(life: number) {
+  const remaining = Math.max(0, Math.min(1, life));
+  return remaining * remaining * 0.32;
+}
+
 const fraction = (value: number) => value - Math.floor(value);
 
 /** Each star's own slow cycle length, in seconds. */

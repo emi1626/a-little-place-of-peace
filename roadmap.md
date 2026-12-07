@@ -1,4 +1,5 @@
 # Night universe
+- [x] Add a fine, fading pointer/touch stardust trail in night mode; verify subtlety, mobile, reduced motion, and tests.
 - [x] Add fast, independent atmospheric scintillation weighted by stellar brightness and horizon proximity, without new movement; verify tests and desktop/mobile.
 - [x] Remove the nebula and blinking; steady spectral stars, an open cluster, faint galaxies and satellites; verify desktop/mobile.
 - [x] Remove the constellation; add a top-center nebula, a visible horizon glow and noticeable per-star twinkle; verify desktop/mobile.

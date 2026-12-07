@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "./theme";
-import { meteorDecay, meteorVelocity, stellarBreath } from "@/lib/night-sky";
+import { meteorDecay, meteorVelocity, stardustEmission, stardustOpacity, stellarBreath } from "@/lib/night-sky";
 
 /** Full-screen canvas: steady stars, satellites and meteors (dark) or golden meadow with butterflies, sun & drizzle (light). */
 export function Atmosphere() {
@@ -16,6 +16,7 @@ export function Atmosphere() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, last: performance.now() };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let leaveDust: ((x: number, y: number) => void) | null = null;
     const palette = getComputedStyle(document.documentElement);
     const starColor = palette.getPropertyValue("--starlight").trim();
     const resize = () => {
@@ -23,7 +24,10 @@ export function Atmosphere() {
       c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    const onMove = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.last = performance.now(); };
+    const onMove = (e: PointerEvent) => {
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.last = performance.now();
+      leaveDust?.(e.clientX, e.clientY);
+    };
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove);
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -45,6 +49,33 @@ export function Atmosphere() {
         { color: tone("--star-red"), weight: 0.06 },
       ];
       const pickTone = () => { let r = Math.random(); for (const s of spectrum) { if ((r -= s.weight) <= 0) return s.color; } return spectrum[1]?.color ?? starColor; };
+      type Dust = { x: number; y: number; vx: number; vy: number; r: number; life: number; decay: number; strength: number; color: string; glow: boolean };
+      const dust: Dust[] = [];
+      const dustLimit = small ? 36 : 72;
+      const dustTones = [tone("--star-white"), tone("--star-white"), tone("--star-blue"), tone("--star-yellow")];
+      let lastDust: { x: number; y: number; time: number } | null = null;
+      leaveDust = (x, y) => {
+        if (reducedMotion) return;
+        const now = performance.now(), previous = lastDust;
+        const distance = previous ? Math.hypot(x - previous.x, y - previous.y) : 0;
+        const continuous = !!previous && now - previous.time < 160 && distance < 180;
+        const steps = previous && continuous ? stardustEmission(distance, small) : 1;
+        if (steps === 0) return;
+        const from = previous && continuous ? previous : { x, y };
+        for (let i = 0; i < steps; i++) {
+          const progress = (i + 1) / steps;
+          dust.push({
+            x: from.x + (x - from.x) * progress + rnd(-1.2, 1.2),
+            y: from.y + (y - from.y) * progress + rnd(-1.2, 1.2),
+            vx: rnd(-0.025, 0.025), vy: rnd(-0.015, 0.03),
+            r: rnd(0.35, 0.8), life: 1, decay: rnd(0.022, 0.04), strength: rnd(0.5, 1),
+            color: dustTones[Math.floor(rnd(0, dustTones.length))] ?? starColor,
+            glow: Math.random() < 0.22,
+          });
+        }
+        if (dust.length > dustLimit) dust.splice(0, dust.length - dustLimit);
+        lastDust = { x, y, time: now };
+      };
       const halos = new Map<string, HTMLCanvasElement>();
       const halo = (color: string) => {
         const cached = halos.get(color); if (cached) return cached;
@@ -96,6 +127,25 @@ export function Atmosphere() {
           ctx.fillStyle = st.color;
           ctx.beginPath(); ctx.arc(px, py, st.r, 0, 7); ctx.fill();
         }
+        // A whisper-thin trail follows pointer/touch movement, then disappears in under a second.
+        for (let i = dust.length - 1; i >= 0; i--) {
+          const p = dust[i];
+          if (!p) continue;
+          p.life -= p.decay * delta;
+          if (p.life <= 0) { dust.splice(i, 1); continue; }
+          p.x += p.vx * delta; p.y += p.vy * delta;
+          const fade = stardustOpacity(p.life) * p.strength;
+          const radius = p.r * (0.55 + p.life * 0.45);
+          if (p.glow) {
+            const R = radius * 4;
+            ctx.globalAlpha = fade * 0.35;
+            ctx.drawImage(halo(p.color), p.x - R, p.y - R, R * 2, R * 2);
+          }
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
         // An occasional satellite: a faint steady point gliding slowly across, sometimes vanishing into Earth's shadow.
         if (!reducedMotion && !satellite && now >= nextSatellite) {
           const ltr = Math.random() < 0.5, speed = rnd(0.45, 0.75), tilt = rnd(-0.35, 0.35);
@@ -201,7 +251,7 @@ export function Atmosphere() {
       };
       draw();
     }
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onMove); };
+    return () => { leaveDust = null; cancelAnimationFrame(raf); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onMove); };
   }, [theme]);
 
   return <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
