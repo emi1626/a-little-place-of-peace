@@ -8,31 +8,29 @@ export function meteorDecay(side: "left" | "right", startX: number, width: numbe
   return speed / Math.max(distance, 1);
 }
 
-/** Smooth, deterministic turbulence; independent seeds avoid synchronized blinking. */
-function turbulence(seconds: number, frequency: number, seed: number) {
-  const tick = seconds * frequency;
-  const index = Math.floor(tick);
-  const fraction = tick - index;
-  const sample = (n: number) => {
-    const value = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
-    return (value - Math.floor(value)) * 2 - 1;
-  };
-  const blend = fraction * fraction * (3 - 2 * fraction);
-  return sample(index) * (1 - blend) + sample(index + 1) * blend;
+const fraction = (value: number) => value - Math.floor(value);
+
+/** Each star's own slow cycle length, in seconds. */
+export function stellarPeriod(seed: number) {
+  return 10 + fraction(seed * 0.6180339887) * 15;
 }
 
-export function atmosphericScintillation(seconds: number, seed: number, magnitude: number, height: number) {
+/**
+ * Slow, calm light variation, independent per star (own period and phase), never off.
+ * Baselines sit below full brightness so rises are as visible as dips; the halo of
+ * bright stars swells and recedes more than the core.
+ */
+export function stellarBreath(seconds: number, seed: number, magnitude: number) {
   const brightness = Math.max(0, Math.min(1, magnitude));
-  const horizon = Math.max(0, Math.min(1, height)) ** 2;
-  const amplitude = (0.006 + brightness ** 2 * 0.074) * (0.22 + horizon * 0.78);
-  const noise = turbulence(seconds, 9 + (seed % 7), seed) * 0.72
-    + turbulence(seconds, 19 + (seed % 11), seed + 137) * 0.28;
-  const chromatic = turbulence(seconds, 12 + (seed % 5), seed + 431);
-  // Only the strongest turbulence moments disperse appreciable colour.
-  const dispersion = Math.max(0, Math.abs(chromatic) - 0.55) / 0.45;
+  const period = stellarPeriod(seed);
+  const phase = fraction(seed * 0.3719) * Math.PI * 2;
+  const main = Math.sin((seconds / period) * Math.PI * 2 + phase);
+  // A slower companion wave keeps consecutive cycles from looking identical.
+  const drift = Math.sin((seconds / (period * 2.618)) * Math.PI * 2 + phase * 2.3);
+  const wave = main * 0.85 + drift * 0.15;
   return {
-    intensity: 1 + amplitude * noise,
-    color: chromatic < 0 ? "blue" as const : "amber" as const,
-    colorStrength: dispersion * brightness ** 2 * (0.02 + horizon * 0.2),
+    core: 0.82 * (1 + (0.09 + brightness * 0.09) * wave),
+    halo: 0.68 * (1 + 0.42 * wave),
+    haloScale: 1 + 0.22 * brightness * wave,
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "./theme";
-import { atmosphericScintillation, meteorDecay, meteorVelocity } from "@/lib/night-sky";
+import { meteorDecay, meteorVelocity, stellarBreath } from "@/lib/night-sky";
 
 /** Full-screen canvas: steady stars, satellites and meteors (dark) or golden meadow with butterflies, sun & drizzle (light). */
 export function Atmosphere() {
@@ -54,17 +54,24 @@ export function Atmosphere() {
         halos.set(color, s); return s;
       };
       type Star = { x: number; y: number; r: number; a: number; depth: number; color: string; glow: boolean; magnitude: number; seed: number };
-      // Fixed positions and temperature; only small, rapid atmospheric fluctuations vary light.
+      // Fixed positions and temperature; only a slow, independent swell of light varies.
+      // Faint background stars are scattered freely.
       const stars: Star[] = Array.from({ length: small ? 70 : 140 }, () => {
-        const mag = Math.random() ** 3.2;
-        return { x: Math.random(), y: Math.random(), r: 0.45 + mag * 1.35, a: 0.35 + mag * 0.65, depth: 0.35 + mag * 0.65, color: pickTone(), glow: mag > 0.42, magnitude: mag, seed: rnd(1, 10000) };
+        const mag = Math.random() ** 2.4 * 0.4;
+        return { x: Math.random(), y: Math.random(), r: 0.45 + mag * 1.35, a: 0.4 + mag * 0.65, depth: 0.35 + mag * 0.65, color: pickTone(), glow: false, magnitude: mag, seed: rnd(1, 10000) };
       });
+      // Bright stars sit one per cell of a jittered grid, so every region of the sky gets its share.
+      const cols = small ? 3 : 6, rows = small ? 6 : 5;
+      for (let gx = 0; gx < cols; gx++) for (let gy = 0; gy < rows; gy++) {
+        const mag = rnd(0.5, 1);
+        stars.push({ x: (gx + rnd(0.12, 0.88)) / cols, y: (gy + rnd(0.12, 0.88)) / rows, r: 0.45 + mag * 1.35, a: 0.35 + mag * 0.65, depth: 0.35 + mag * 0.65, color: pickTone(), glow: true, magnitude: mag, seed: rnd(1, 10000) });
+      }
       // A small open cluster (Pleiades-like) of young blue-white stars in the upper right.
       const cx = small ? 0.8 : 0.79, cy = small ? 0.2 : 0.22, spread = small ? 0.05 : 0.035;
       const blue = tone("--star-blue"), white = tone("--star-white");
       for (let i = 0; i < (small ? 14 : 24); i++) {
         const bright = i < 6, ang = rnd(0, Math.PI * 2), dist = Math.sqrt(Math.random()) * spread * (bright ? 0.8 : 1.3);
-        stars.push({ x: cx + Math.cos(ang) * dist, y: cy + Math.sin(ang) * dist * (w / Math.max(h, 1)), r: bright ? rnd(1.1, 1.6) : rnd(0.4, 0.8), a: bright ? rnd(0.85, 1) : rnd(0.35, 0.6), depth: 0.8, color: bright ? blue : white, glow: bright, magnitude: bright ? 0.9 : 0.15, seed: rnd(1, 10000) });
+        stars.push({ x: cx + Math.cos(ang) * dist, y: cy + Math.sin(ang) * dist * (w / Math.max(h, 1)), r: bright ? rnd(0.85, 1.15) : rnd(0.4, 0.8), a: bright ? rnd(0.6, 0.78) : rnd(0.35, 0.6), depth: 0.8, color: bright ? blue : white, glow: bright, magnitude: bright ? 0.45 : 0.15, seed: rnd(1, 10000) });
       }
       const draw = (now = performance.now()) => {
         const delta = Math.min((now - previous) / 16.667, 2);
@@ -79,22 +86,15 @@ export function Atmosphere() {
         }
         for (const st of stars) {
           const px = st.x * w - offsetX * st.depth, py = st.y * h - offsetY * st.depth;
-          const light = reducedMotion ? { intensity: 1, color: "blue", colorStrength: 0 }
-            : atmosphericScintillation(now / 1000, st.seed, st.magnitude, st.y);
-          const alpha = Math.min(1, st.a * light.intensity);
+          const light = reducedMotion ? { core: 0.9, halo: 0.7, haloScale: 1 } : stellarBreath(now / 1000, st.seed, st.magnitude);
           if (st.glow) {
-            const R = st.r * 10;
-            ctx.globalAlpha = alpha * 0.85;
+            const R = st.r * 10 * light.haloScale;
+            ctx.globalAlpha = Math.min(1, st.a * light.halo);
             ctx.drawImage(halo(st.color), px - R, py - R, R * 2, R * 2);
           }
-          ctx.globalAlpha = alpha;
+          ctx.globalAlpha = Math.min(1, st.a * light.core);
           ctx.fillStyle = st.color;
           ctx.beginPath(); ctx.arc(px, py, st.r, 0, 7); ctx.fill();
-          if (light.colorStrength > 0) {
-            ctx.globalAlpha = alpha * light.colorStrength;
-            ctx.fillStyle = light.color === "blue" ? blue : tone("--star-orange");
-            ctx.beginPath(); ctx.arc(px, py, st.r, 0, 7); ctx.fill();
-          }
         }
         // An occasional satellite: a faint steady point gliding slowly across, sometimes vanishing into Earth's shadow.
         if (!reducedMotion && !satellite && now >= nextSatellite) {

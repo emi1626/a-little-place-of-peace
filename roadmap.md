@@ -11,3 +11,4 @@
 - [x] Replace fireflies with a realistic, layered celestial sky and two-way meteors.
 - [x] Refine the night home experience and fill the mobile top area.
 - [x] Verify desktop/mobile, navigation, theme switching, and tests.
+- [x] Replace fast scintillation with slow independent light variation and spread bright stars evenly; verify desktop/mobile.

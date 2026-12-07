@@ -32,4 +32,4 @@ use the editor.
 - Keep the shared atmosphere in the root layout: stationary CSS box-shadow fields and faint CSS galaxies supply night depth, while a canvas draws spectrally-coloured stars, an open cluster, occasional satellites, meteors and restrained pointer-driven parallax; this preserves continuity without a photograph, scrolling particle field, or 3D runtime.
 - Keep meteor direction logic in a browser-safe helper with concrete tests so both sides remain supported.
 
-- Keep CSS star fields static and mobile density reduced; canvas scintillation uses a browser-safe deterministic turbulence helper weighted by magnitude and horizon proximity, with bounded intensity and reduced-motion bypass, to avoid synchronized slow pulsing or positional jitter.
+- Keep CSS star fields static and mobile density reduced; canvas stars vary light through a browser-safe, tested helper (slow per-star period and phase, halo varying more than core, headroom below full brightness, reduced-motion bypass) and bright stars are placed on a jittered grid, to keep the sky evenly lit and avoid fast flicker, colour flashes, synchronized pulsing or positional movement.

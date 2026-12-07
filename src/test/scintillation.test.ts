@@ -1,42 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { atmosphericScintillation } from "@/lib/night-sky";
+import { stellarBreath, stellarPeriod } from "@/lib/night-sky";
 
-const samples = (magnitude: number, height: number, seed = 42) =>
-  Array.from({ length: 600 }, (_, i) => atmosphericScintillation(i / 120, seed, magnitude, height));
-const range = (magnitude: number, height: number) => {
-  const values = samples(magnitude, height).map((s) => s.intensity);
-  return Math.max(...values) - Math.min(...values);
-};
+// 60 seconds sampled ten times per second.
+const samples = (magnitude: number, seed = 42) =>
+  Array.from({ length: 600 }, (_, i) => stellarBreath(i / 10, seed, magnitude));
+const swing = (values: number[]) => (Math.max(...values) - Math.min(...values)) / (Math.max(...values) + Math.min(...values)) * 2;
 
-describe("Atmospheric scintillation", () => {
-  it("never turns a star off; intensity stays within eight percent of its baseline", () => {
-    for (const s of samples(1, 1)) {
-      expect(s.intensity).toBeGreaterThanOrEqual(0.92);
-      expect(s.intensity).toBeLessThanOrEqual(1.08);
-    }
+describe("Slow stellar light variation", () => {
+  it("gives every star its own cycle of 10 to 25 seconds", () => {
+    const periods = Array.from({ length: 200 }, (_, i) => stellarPeriod(i * 37.3 + 1));
+    for (const p of periods) { expect(p).toBeGreaterThanOrEqual(10); expect(p).toBeLessThanOrEqual(25); }
+    expect(new Set(periods.map((p) => p.toFixed(2))).size).toBeGreaterThan(150);
+    expect(samples(1, 42)).not.toEqual(samples(1, 73));
   });
-  it("makes bright stars fluctuate more than faint stars", () => {
-    expect(range(1, 0.8)).toBeGreaterThan(range(0.1, 0.8) * 8);
-  });
-  it("makes overhead stars fluctuate less than horizon stars", () => {
-    expect(range(1, 1)).toBeGreaterThan(range(1, 0) * 4);
-  });
-  it("changes irregularly several times per second, independently for each star", () => {
-    const values = samples(1, 1).map((s) => s.intensity);
+  it("changes slowly: no more than a few reversals per minute", () => {
+    const values = samples(1).map((s) => s.core);
     const reversals = values.reduce((count, value, i) => {
       const before = values[i - 1], after = values[i + 1];
       if (before === undefined || after === undefined) return count;
       return count + ((value - before) * (after - value) < 0 ? 1 : 0);
     }, 0);
-    expect(reversals).toBeGreaterThan(25);
-    expect(samples(1, 1, 42)).not.toEqual(samples(1, 1, 73));
+    expect(reversals).toBeLessThanOrEqual(14);
+    expect(reversals).toBeGreaterThanOrEqual(4);
   });
-  it("occasionally disperses blue and amber light, strongest on bright low stars", () => {
-    const low = samples(1, 1);
-    expect(low.some((s) => s.color === "blue" && s.colorStrength > 0.05)).toBe(true);
-    expect(low.some((s) => s.color === "amber" && s.colorStrength > 0.05)).toBe(true);
-    expect(low.some((s) => s.colorStrength === 0)).toBe(true);
-    expect(Math.max(...samples(0.1, 1).map((s) => s.colorStrength))).toBeLessThan(0.003);
-    expect(Math.max(...samples(1, 0).map((s) => s.colorStrength))).toBeLessThanOrEqual(0.02);
+  it("never turns a star off and leaves headroom below full brightness", () => {
+    for (const m of [0, 0.5, 1]) for (const s of samples(m)) {
+      expect(s.core).toBeGreaterThan(0.6);
+      expect(s.core).toBeLessThan(1);
+      expect(s.halo).toBeGreaterThan(0.3);
+      expect(s.halo).toBeLessThan(1);
+    }
+  });
+  it("is clearly more than a 3-6% variation, even on faint stars", () => {
+    expect(swing(samples(0).map((s) => s.core))).toBeGreaterThan(0.12);
+    expect(swing(samples(1).map((s) => s.core))).toBeGreaterThan(0.25);
+  });
+  it("makes faint stars vary less than bright ones", () => {
+    expect(swing(samples(0).map((s) => s.core))).toBeLessThan(swing(samples(1).map((s) => s.core)));
+  });
+  it("makes the halo of a bright star change more than its core, swelling and receding", () => {
+    const bright = samples(1);
+    expect(swing(bright.map((s) => s.halo))).toBeGreaterThan(swing(bright.map((s) => s.core)) * 1.5);
+    expect(Math.max(...bright.map((s) => s.haloScale))).toBeGreaterThan(1.12);
+    expect(Math.min(...bright.map((s) => s.haloScale))).toBeLessThan(0.88);
   });
 });
