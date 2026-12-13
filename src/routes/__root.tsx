@@ -133,9 +133,9 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ThemeProvider>
         <Atmosphere />
-        <Dock />
+        <div className="shared-controls"><Dock /></div>
         <Outlet />
-        <MusicPlayer />
+        <div className="shared-controls"><MusicPlayer /></div>
       </ThemeProvider>
     </QueryClientProvider>
   );

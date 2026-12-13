@@ -31,6 +31,6 @@ use the editor.
 
 - Keep the shared atmosphere in the root layout: stationary CSS box-shadow fields and faint CSS galaxies supply night depth, while a canvas draws spectrally-coloured stars, an open cluster, occasional satellites, meteors and restrained pointer-driven parallax; this preserves continuity without a photograph, scrolling particle field, or 3D runtime.
 - Keep meteor direction logic in a browser-safe helper with concrete tests so both sides remain supported.
-- Keep the first welcome chapter in an isolated full-screen scene; GSAP reveals stationary canvas stars by screen-space distance within four seconds, and only Skip opens the existing map, so later chapters can be added independently without changing the shared atmosphere.
+- Keep the first welcome chapter isolated: GSAP reveals stationary canvas stars in slow screen-distance waves, with shared controls CSS-hidden from the SSR frame and only Skip opening the map; this avoids navigation flashes and leaves later chapters independent.
 
 - Keep CSS star fields static and mobile density reduced; canvas stars vary light through a browser-safe, tested helper (slow per-star period and phase, halo varying more than core, headroom below full brightness, reduced-motion bypass) and bright stars are placed on a jittered grid, to keep the sky evenly lit and avoid fast flicker, colour flashes, synchronized pulsing or positional movement.
