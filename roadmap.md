@@ -1,4 +1,5 @@
 # Night universe
+- [x] Replace only the welcome's first chapter with a GSAP central-star awakening and outward light waves; preserve Skip to the existing map, verify desktop/mobile and reduced motion.
 - [x] Replace the generic Home layout with the five-star sky-map navigation; verify every destination, hover/focus details, mobile layout, and reduced motion.
 - [x] Add a fine, fading pointer/touch stardust trail in night mode; verify subtlety, mobile, reduced motion, and tests.
 - [x] Add fast, independent atmospheric scintillation weighted by stellar brightness and horizon proximity, without new movement; verify tests and desktop/mobile.
